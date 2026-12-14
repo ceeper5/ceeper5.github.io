@@ -15,22 +15,14 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <!-- İstemci Taraflı (Client-Side) Dönüştürme Kütüphaneleri -->
-    <!-- 1. PDF Okuma & Render: PDF.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <!-- 2. PDF Yazma: jsPDF & AutoTable -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-    <!-- 3. DOCX Okuma: Mammoth.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-    <!-- 4. DOCX Yazma: docx.js -->
     <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
-    <!-- 5. XLSX/XLS/CSV Okuma & Yazma: SheetJS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <!-- 6. PPTX Okuma & Çoklu ZIP Paketleme: JSZip -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <!-- 7. PPTX Yazma: PptxGenJS -->
     <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
-    <!-- 8. Stilize QR Kod Oluşturucu: qr-code-styling -->
     <script src="https://unpkg.com/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
 
     <style>
@@ -84,7 +76,6 @@
     <!-- ===================================================================== -->
     <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200/80 overflow-hidden transition-all duration-300">
         
-        <!-- Üst Başlık Alanı (#002D72 Lacivert) -->
         <header class="bg-[#002D72] px-5 py-4 sm:px-6 sm:py-5 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
@@ -132,7 +123,6 @@
                             Tek bir belge veya birden fazla görsel seçerek tek PDF'te birleştirebilirsiniz
                         </p>
                     </div>
-                    <!-- Format Rozetleri -->
                     <div class="flex flex-wrap items-center justify-center gap-1.5 pt-2 max-w-lg">
                         <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-700 border border-rose-200">PDF</span>
                         <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-100 text-blue-700 border border-blue-200">DOCX</span>
@@ -181,7 +171,6 @@
                 <!-- GÖRSEL ÖNİZLEME VE AYAR PANELİ -->
                 <div id="image-tools-panel" class="hidden space-y-4 bg-slate-50/70 border border-slate-200 rounded-xl p-4">
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                        <!-- Görsel Önizleme Kutusu -->
                         <div class="md:col-span-5 flex flex-col items-center">
                             <div class="w-full h-44 rounded-xl border border-slate-200 checkerboard-bg flex items-center justify-center overflow-hidden p-2 relative">
                                 <img id="image-preview-el" src="" alt="Görsel Önizleme" class="max-w-full max-h-full object-contain rounded shadow-sm" />
@@ -192,7 +181,6 @@
                             <div id="multi-image-strip" class="hidden flex items-center gap-1.5 mt-2 w-full overflow-x-auto pb-1"></div>
                         </div>
 
-                        <!-- Görsel Ayarları -->
                         <div class="md:col-span-7 space-y-3.5">
                             <div id="quality-control-box" class="bg-white p-3 rounded-xl border border-slate-200/80 space-y-1.5">
                                 <div class="flex items-center justify-between text-xs">
@@ -299,7 +287,6 @@
             </div>
         </main>
 
-        <!-- Alt Bilgi -->
         <footer class="bg-slate-50 border-t border-slate-200/70 px-5 py-3 text-[11px] text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
             <span>Dosyalarınız hiçbir sunucuya yüklenmez; tüm işlemler cihazınızda gerçekleşir.</span>
             <span class="font-medium text-slate-600">Belge & Görsel Dönüştürücü</span>
@@ -329,7 +316,6 @@
 
         <div class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             
-            <!-- Sol Sütun -->
             <div class="lg:col-span-7 space-y-4">
                 
                 <div class="space-y-1.5">
@@ -513,7 +499,7 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- UYGULAMA MANTIĞI (DOSYA DÖNÜŞTÜRÜCÜ + QR KOD OLUŞTURUCU)              -->
+    <!-- UYGULAMA MANTIĞI (EVRENSEL PDF-EXCEL MOTORU + QR OLUŞTURUCU)          -->
     <!-- ===================================================================== -->
     <script>
         lucide.createIcons();
@@ -869,65 +855,205 @@
             });
         }
 
-        // PDF metin öğelerini X/Y koordinatlarına göre satır ve sütunlara böler
-        function extractStructuredTableFromPdfItems(items) {
+        // =====================================================================
+        // EVRENSEL PDF -> TABLO / EXCEL AYRIŞTIRMA MOTORU
+        // =====================================================================
+        function extractUniversalTableFromPdfItems(items) {
             if (!items || items.length === 0) return [];
 
+            // 1. Geçerli metin parçalarını koordinat ve yazı tipi boyutlarıyla çıkar
             const mapped = items
                 .filter(item => item.str && item.str.trim() !== '')
-                .map(item => ({
-                    text: item.str.trim(),
-                    x: Math.round(item.transform[4]),
-                    y: Math.round(item.transform[5]),
-                    width: item.width || 0
-                }));
+                .map(item => {
+                    const fontSize = Math.abs(item.transform[0]) || Math.abs(item.transform[3]) || 10;
+                    const estWidth = item.width && item.width > 0 ? item.width : (item.str.length * fontSize * 0.52);
+                    return {
+                        text: item.str.trim(),
+                        x: Math.round(item.transform[4]),
+                        y: Math.round(item.transform[5]),
+                        width: Math.round(estWidth),
+                        fontSize: Math.round(fontSize)
+                    };
+                });
 
             if (mapped.length === 0) return [];
 
-            // Yukarıdan aşağıya (Y büyükten küçüğe), soldan sağa (X küçükten büyüğe) sırala
+            // 2. Yukarıdan aşağıya (Y büyükten küçüğe), soldan sağa (X küçükten büyüğe) sırala
             mapped.sort((a, b) => {
-                if (Math.abs(a.y - b.y) <= 5) {
-                    return a.x - b.x;
-                }
+                if (Math.abs(a.y - b.y) <= 4) return a.x - b.x;
                 return b.y - a.y;
             });
 
-            // Yakın Y değerlerini tek bir satırda grupla
-            const lines = [];
+            // 3. Yatay hizadaki metin parçalarını ham satırlarda grupla
+            const rawLines = [];
             mapped.forEach(item => {
-                const existingLine = lines.find(line => Math.abs(line.y - item.y) <= 5);
-                if (existingLine) {
-                    existingLine.items.push(item);
+                const line = rawLines.find(l => Math.abs(l.y - item.y) <= 4);
+                if (line) {
+                    line.items.push(item);
                 } else {
-                    lines.push({ y: item.y, items: [item] });
+                    rawLines.push({ y: item.y, items: [item] });
                 }
             });
 
-            // Her satırdaki öğeleri X mesafesine göre ayrı sütunlara böl
-            const tableRows = lines.map(line => {
+            // 4. Satır içi yatay boşluklara göre hücreleri böl (dinamik karakter genişliği eşiği)
+            const structuredLines = rawLines.map(line => {
                 line.items.sort((a, b) => a.x - b.x);
-                const rowCells = [];
-                let currentCell = line.items[0].text;
-                let prevEndX = line.items[0].x + line.items[0].width;
+                const cells = [];
+                let cur = {
+                    text: line.items[0].text,
+                    startX: line.items[0].x,
+                    endX: line.items[0].x + line.items[0].width,
+                    fontSize: line.items[0].fontSize
+                };
 
                 for (let i = 1; i < line.items.length; i++) {
-                    const curr = line.items[i];
-                    const gap = curr.x - prevEndX;
+                    const it = line.items[i];
+                    const gap = it.x - cur.endX;
+                    // Yazı boyutuna orantılı dinamik boşluk eşiği (minimum 7px)
+                    const dynamicThreshold = Math.max(7, cur.fontSize * 0.85);
 
-                    // İki metin parçası arasındaki yatay boşluk 18px'den büyükse yeni Excel hücresine geç
-                    if (gap > 18) {
-                        rowCells.push(currentCell);
-                        currentCell = curr.text;
+                    if (gap > dynamicThreshold) {
+                        cells.push(cur);
+                        cur = { text: it.text, startX: it.x, endX: it.x + it.width, fontSize: it.fontSize };
                     } else {
-                        currentCell += ' ' + curr.text;
+                        cur.text += ' ' + it.text;
+                        cur.endX = Math.max(cur.endX, it.x + it.width);
                     }
-                    prevEndX = curr.x + curr.width;
                 }
-                rowCells.push(currentCell);
-                return rowCells;
+                cells.push(cur);
+                return { y: line.y, cells };
             });
 
-            return tableRows;
+            // 5. Çok satırlı tablo hücrelerini dikey yakınlık ve X örtüşmesine göre birleştir
+            const mergedLines = [];
+            for (let i = 0; i < structuredLines.length; i++) {
+                const curr = structuredLines[i];
+                const next = structuredLines[i + 1];
+
+                if (next && (curr.y - next.y) > 0 && (curr.y - next.y) <= 17 && (curr.cells.length > 1 || next.cells.length > 1)) {
+                    // Durum A: Üst satır ana satır, alt satır taşan kelimeleri içeriyor
+                    const nextFitsIntoCurr = next.cells.length < curr.cells.length && next.cells.every(nCell =>
+                        curr.cells.some(cCell => Math.abs(cCell.startX - nCell.startX) <= 22)
+                    );
+
+                    if (nextFitsIntoCurr) {
+                        next.cells.forEach(nCell => {
+                            const target = curr.cells.find(cCell => Math.abs(cCell.startX - nCell.startX) <= 22);
+                            if (target) target.text += ' ' + nCell.text;
+                        });
+                        mergedLines.push(curr);
+                        i++;
+                        continue;
+                    }
+
+                    // Durum B: Üst satır taşan ilk satır, alt satır ana satır (Örn: "İç Anadolu" üstte, "ICA-03 | Merkez | ..." altta)
+                    const currFitsIntoNext = curr.cells.length < next.cells.length && curr.cells.every(cCell =>
+                        next.cells.some(nCell => Math.abs(nCell.startX - cCell.startX) <= 22)
+                    );
+
+                    if (currFitsIntoNext) {
+                        curr.cells.forEach(cCell => {
+                            const target = next.cells.find(nCell => Math.abs(nCell.startX - cCell.startX) <= 22);
+                            if (target) target.text = cCell.text + ' ' + target.text;
+                        });
+                        mergedLines.push(next);
+                        i++;
+                        continue;
+                    }
+
+                    // Durum C: İki satırlı tablo başlıkları (Her iki satırda da birden fazla sütun varsa ve Y mesafesi çok yakınsa)
+                    if (curr.cells.length >= 2 && next.cells.length >= 2 && (curr.y - next.y) <= 14) {
+                        const alignedCount = next.cells.filter(nCell =>
+                            curr.cells.some(cCell => Math.abs(cCell.startX - nCell.startX) <= 22)
+                        ).length;
+
+                        if (alignedCount >= Math.min(curr.cells.length, next.cells.length) - 1) {
+                            next.cells.forEach(nCell => {
+                                const target = curr.cells.find(cCell => Math.abs(cCell.startX - nCell.startX) <= 22);
+                                if (target) {
+                                    target.text += ' ' + nCell.text;
+                                } else {
+                                    curr.cells.push(nCell);
+                                }
+                            });
+                            curr.cells.sort((a, b) => a.startX - b.startX);
+                            mergedLines.push(curr);
+                            i++;
+                            continue;
+                        }
+                    }
+                }
+
+                mergedLines.push(curr);
+            }
+
+            // 6. Sütun X-Hizalama (Tablo satırlarındaki hücreleri global sütun indekslerine oturt)
+            const allMultiCellX = [];
+            mergedLines.forEach(line => {
+                if (line.cells.length > 1) {
+                    line.cells.forEach(c => allMultiCellX.push(c.startX));
+                }
+            });
+
+            // Benzer X koordinatlarını kümeleyerek sayfa genelindeki sütun çapalarını bul
+            allMultiCellX.sort((a, b) => a - b);
+            const columnAnchors = [];
+            allMultiCellX.forEach(x => {
+                const existing = columnAnchors.find(anchor => Math.abs(anchor - x) <= 20);
+                if (!existing) {
+                    columnAnchors.push(x);
+                }
+            });
+
+            return mergedLines.map(line => {
+                // Tek hücreli paragraf/başlık satırlarını doğrudan A sütununa yaz
+                if (line.cells.length <= 1 || columnAnchors.length <= 1) {
+                    return [line.cells.map(c => c.text).join(' ')];
+                }
+
+                // Çok sütunlu satırları en yakın sütun çapasına yerleştir
+                const alignedRow = new Array(columnAnchors.length).fill('');
+                line.cells.forEach(cell => {
+                    let bestIdx = 0;
+                    let minDist = Infinity;
+                    columnAnchors.forEach((anchor, idx) => {
+                        const dist = Math.abs(cell.startX - anchor);
+                        if (dist < minDist) {
+                            minDist = dist;
+                            bestIdx = idx;
+                        }
+                    });
+                    alignedRow[bestIdx] = alignedRow[bestIdx]
+                        ? alignedRow[bestIdx] + ' ' + cell.text
+                        : cell.text;
+                });
+
+                // Sondaki gereksiz boş hücreleri kırp
+                while (alignedRow.length > 1 && alignedRow[alignedRow.length - 1] === '') {
+                    alignedRow.pop();
+                }
+                return alignedRow;
+            });
+        }
+
+        // Hücre değerini mümkünse gerçek sayıya çevir (Excel formülleri için)
+        function parseExcelCellValue(val) {
+            if (typeof val !== 'string') return val;
+            const trimmed = val.trim();
+            // Türkiye formatındaki binlik noktalı ve ondalık virgüllü sayıları tanı (Örn: 14.820 veya 18,4)
+            if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(trimmed)) {
+                const num = parseFloat(trimmed.replace(/\./g, '').replace(',', '.'));
+                if (!isNaN(num)) return num;
+            }
+            if (/^-?\d+,\d+$/.test(trimmed)) {
+                const num = parseFloat(trimmed.replace(',', '.'));
+                if (!isNaN(num)) return num;
+            }
+            if (/^-?\d+(\.\d+)?$/.test(trimmed) && !trimmed.startsWith('0')) {
+                const num = parseFloat(trimmed);
+                if (!isNaN(num)) return num;
+            }
+            return trimmed;
         }
 
         // Belge Okuma ve Ayrıştırma
@@ -984,11 +1110,10 @@
                         const page = await pdf.getPage(i);
                         const content = await page.getTextContent();
                         
-                        // Koordinatlara göre satır ve sütunları çıkar
-                        const pageRows = extractStructuredTableFromPdfItems(content.items);
+                        const pageRows = extractUniversalTableFromPdfItems(content.items);
                         allTableRows = allTableRows.concat(pageRows);
 
-                        const pageText = pageRows.map(row => row.join('\t')).join('\n');
+                        const pageText = pageRows.map(row => row.filter(Boolean).join(' | ')).join('\n');
                         fullText.push(`--- Sayfa ${i} ---\n` + pageText);
                     }
 
@@ -1061,7 +1186,6 @@
             }
         }
 
-        // Dinamik Hedef Format Butonlarını Oluşturma
         function renderTargetButtons() {
             targetOptionsEl.innerHTML = '';
             state.selectedTarget = null;
@@ -1350,8 +1474,27 @@
             } else if (target === 'xlsx') {
                 updateProgress(65, 'Excel çalışma kitabı oluşturuluyor...');
                 const wb = XLSX.utils.book_new();
-                const sheetData = state.rows.length > 0 ? state.rows : [['İçerik']];
-                const ws = XLSX.utils.aoa_to_sheet(sheetData);
+                const rawSheetData = state.rows.length > 0 ? state.rows : [['İçerik']];
+                
+                // Sayısal hücreleri Excel sayı formatına dönüştür
+                const typedSheetData = rawSheetData.map(row =>
+                    row.map(cell => parseExcelCellValue(cell))
+                );
+
+                const ws = XLSX.utils.aoa_to_sheet(typedSheetData);
+
+                // Sütun genişliklerini içeriğe göre otomatik hesapla
+                const colWidths = [];
+                typedSheetData.forEach(row => {
+                    row.forEach((cell, cIdx) => {
+                        const len = String(cell ?? '').length;
+                        // Tek hücrelik uzun paragrafların ilk sütunu aşırı genişletmesini sınırla
+                        const effectiveLen = row.length === 1 ? Math.min(len, 55) : Math.min(len + 4, 42);
+                        colWidths[cIdx] = Math.max(colWidths[cIdx] || 12, effectiveLen);
+                    });
+                });
+                ws['!cols'] = colWidths.map(w => ({ wch: w }));
+
                 XLSX.utils.book_append_sheet(wb, ws, 'Donusturulen_Veri');
                 XLSX.writeFile(wb, `${finalName}.xlsx`);
 
